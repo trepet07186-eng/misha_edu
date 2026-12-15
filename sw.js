@@ -1,5 +1,10 @@
-const CACHE_NAME = 'misha-edu-v2';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.png'];
+const CACHE_NAME = 'misha-edu-v4';
+const ASSETS = [
+  '/misha_edu/',
+  '/misha_edu/index.html',
+  '/misha_edu/manifest.json',
+  '/misha_edu/icon.png'
+];
 
 self.addEventListener('install', e => {
   self.skipWaiting();

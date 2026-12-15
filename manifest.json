@@ -1,15 +1,15 @@
 {
   "name": "Умные приключения Миши",
   "short_name": "Умный Миша",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/misha_edu/index.html",
+  "scope": "/misha_edu/",
   "display": "standalone",
   "orientation": "landscape",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
   "icons": [
     {
-      "src": "./icon.png",
+      "src": "/misha_edu/icon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
