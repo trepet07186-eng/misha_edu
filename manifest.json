@@ -1,7 +1,7 @@
 {
   "name": "Умные приключения Миши",
   "short_name": "Умный Миша",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "landscape",
@@ -12,7 +12,7 @@
       "src": "./icon.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
