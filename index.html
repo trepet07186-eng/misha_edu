@@ -45,9 +45,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Умный Миша">
 <meta name="theme-color" content="#0f172a">
-<link rel="icon" type="image/png" href="/misha_edu/icon.png?v=5">
-<link rel="apple-touch-icon" href="/misha_edu/icon.png?v=5">
-<link rel="manifest" href="/misha_edu/manifest.json?v=5">
+<link rel="icon" type="image/png" href="./icon.png">
+<link rel="apple-touch-icon" href="./icon.png">
 </head>
 <body>
 <div id="start-modal" style="position:fixed; inset:0; background:rgba(15,23,42,0.9); backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; z-index:30; padding:16px;">
@@ -729,8 +728,7 @@ window.addEventListener('mouseup', () => onUp('m'));
 
 function loop() { update(); draw(); requestAnimationFrame(loop); }
 loop();
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/misha_edu/sw.js?v=5').catch(() => {}));
+));
 }
 </script>
 </body>
