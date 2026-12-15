@@ -61,6 +61,9 @@
     <div id="saved-skills-box" style="background:rgba(30,41,59,0.9); border:1px solid #38bdf8; border-radius:14px; padding:10px 14px; margin-bottom:16px; font-size:14px; color:#bae6fd;">
       Готовы к новым открытиям!
     </div>
+    <div style="margin-bottom:12px;">
+      <button class="ctrl" style="background:#475569; font-size:12px; padding:4px 12px;" onclick="resetAllSkills()">↺ Сбросить прогресс и начать с нуля</button>
+    </div>
     <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
       <button class="ctrl" style="background:#2563eb; font-size:15px; padding:11px 18px;" onclick="startEdu('words')">АБВ Буквы, слоги и слова</button>
       <button class="ctrl" style="background:#16a34a; font-size:15px; padding:11px 18px;" onclick="startEdu('math')">123 Цифры и примеры</button>
@@ -88,7 +91,7 @@
   <span id="msg">Выбери занятие на открытке!</span>
   <div style="display:flex; gap:6px; flex-shrink:0;">
     <button class="ctrl" style="background:#0d9488;" onclick="repeatVoice()">🔊 Повторить</button>
-    <button class="ctrl" onclick="toggleSound()" id="snd-btn">Звук: ВКЛ</button>
+    <button class="ctrl" onclick="toggleSound()" id="snd-btn">Звук: ВКЛ</button><button class="ctrl" style="background:#b91c1c;" onclick="resetAllSkills()">↺ Сброс</button>
   </div>
 </div>
 <script>
@@ -110,17 +113,66 @@ function randomPraise() {
   return PRAISE_PHRASES[Math.floor(Math.random() * PRAISE_PHRASES.length)];
 }
 
-function speak(text) {
-  currentVoiceText = text;
-  if (!soundOn || !('speechSynthesis' in window)) return;
-  try {
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ru-RU'; u.rate = 0.94; u.pitch = 1.08;
-    window.speechSynthesis.speak(u);
-  } catch (e) {}
+function resetAllSkills() {
+  if (!confirm('Сбросить все изученные буквы, слоги, слова и цифры и начать с 1-го уровня?')) return;
+  progress = { wordsLvl: 1, mathLvl: 1, shapesLvl: 1, knownLetters: [], knownSyllables: [], knownWords: [], knownNumbers: [] };
+  sessionReviewLeft = 0;
+  saveProgress();
+  initLevel(1);
+  speak('Прогресс сброшен. Начинаем с самого начала!');
 }
-function repeatVoice() { if (currentVoiceText) speak(currentVoiceText); }
+
+let lastSpeakTime = 0;
+let bestRuVoice = null;
+
+function pickBestRussianVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().includes('ru'));
+  if (!voices.length) return null;
+  // Приоритет: живые нейросетевые голоса (Natural / Online / Google / Svetlana / Irina / Milena)
+  const priority = ['natural', 'online', 'google', 'svetlana', 'irina', 'milena', 'yuri', 'dmitry'];
+  for (const kw of priority) {
+    const found = voices.find(v => v.name.toLowerCase().includes(kw));
+    if (found) return found;
+  }
+  return voices[0];
+}
+
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.onvoiceschanged = () => { bestRuVoice = pickBestRussianVoice(); };
+  bestRuVoice = pickBestRussianVoice();
+}
+
+function speak(text, force = true, onDone = null) {
+  currentVoiceText = text;
+  if (!soundOn || !('speechSynthesis' in window)) {
+    if (onDone) setTimeout(onDone, 600);
+    return;
+  }
+  const now = Date.now();
+  if (!force && (window.speechSynthesis.speaking || now - lastSpeakTime < 1600)) return;
+  lastSpeakTime = now;
+
+  try {
+    if (force) window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    if (!bestRuVoice) bestRuVoice = pickBestRussianVoice();
+    if (bestRuVoice) u.voice = bestRuVoice;
+    u.lang = 'ru-RU';
+    u.rate = 1.12;   // Более быстрый и естественный темп речи
+    u.pitch = 1.03;  // Мягкий живой тембр без «робота»
+    if (onDone) {
+      let called = false;
+      const finish = () => { if (!called) { called = true; onDone(); } };
+      u.onend = finish;
+      u.onerror = finish;
+      setTimeout(finish, 3200); // Страховка на случай, если браузер не вызовет onend
+    }
+    window.speechSynthesis.speak(u);
+  } catch (e) {
+    if (onDone) setTimeout(onDone, 600);
+  }
+}function repeatVoice() { if (currentVoiceText) speak(currentVoiceText); }
 
 function playTone(freq, dur, type = 'sine', delay = 0) {
   if (!soundOn) return;
@@ -256,13 +308,17 @@ function switchMode(mode) {
   initLevel(savedLvl);
 }
 
+let spawnGrace = 0;
 function randomPos(existing) {
-  for (let attempt = 0; attempt < 45; attempt++) {
+  for (let attempt = 0; attempt < 90; attempt++) {
     const x = 235 + Math.random() * 550;
     const y = 148 + Math.random() * 315;
-    if (!existing.some(it => Math.hypot(it.x - x, it.y - y) < 82)) return { x, y };
+    const farFromMisha = Math.hypot(misha.x - x, misha.y - y) >= 135;
+    const farFromOthers = !existing.some(it => Math.hypot(it.x - x, it.y - y) < 84);
+    if (farFromMisha && farFromOthers) return { x, y };
   }
-  return { x: 250 + Math.random() * 520, y: 150 + Math.random() * 300 };
+  // Запасной вариант — в противоположный от Миши угол ковра
+  return { x: misha.x < 510 ? 730 : 280, y: misha.y < 315 ? 420 : 170 };
 }
 
 function generateWordsTask(isReview) {
@@ -367,6 +423,7 @@ function generateMathTask(isReview) {
 }
 
 function generateTask() {
+  spawnGrace = 45;
   items = [];
   const isReview = sessionReviewLeft > 0;
   if (sessionReviewLeft > 0) sessionReviewLeft--;
@@ -429,6 +486,7 @@ function updateHUD() {
 function update() {
   tick++;
   if (wrongFlash > 0) wrongFlash--;
+  if (spawnGrace > 0) spawnGrace--;
   if (state === 'win') {
     if (Math.random() < 0.12) {
       const fx = 160 + Math.random() * 700, fy = 90 + Math.random() * 260;
@@ -525,7 +583,7 @@ function update() {
 
   let taskCompletedNow = false;
   items = items.filter(it => {
-    if (Math.hypot(misha.x - it.x, misha.y - it.y) < 40) {
+    if (spawnGrace === 0 && Math.hypot(misha.x - it.x, misha.y - it.y) < 40) {
       if (currentTask.kind === 'single_letter' || currentTask.kind === 'single_num' || currentTask.kind === 'math_expr' || currentTask.kind === 'shapes') {
         if (it.correct) {
           playTone(783.99, 0.18);
@@ -535,7 +593,7 @@ function update() {
           taskCompletedNow = true;
           return false;
         } else {
-          if (wrongFlash === 0) { wrongFlash = 45; playTone(190, 0.2, 'sawtooth'); speak('Попробуй другую карточку!'); }
+          if (wrongFlash === 0) { wrongFlash = 85; playTone(190, 0.2, 'sawtooth'); speak('Попробуй другую карточку!', false); }
           return true;
         }
       } else if (currentTask.kind === 'syllables') {
@@ -549,7 +607,7 @@ function update() {
           else speak(`Верно! Теперь слог ${currentTask.parts[currentTask.progress]}`);
           return false;
         } else {
-          if (wrongFlash === 0) { wrongFlash = 45; playTone(190, 0.2, 'sawtooth'); speak(`Сначала нужен слог ${neededSyl}`); }
+          if (wrongFlash === 0) { wrongFlash = 85; playTone(190, 0.2, 'sawtooth'); speak(`Сначала нужен слог ${neededSyl}`, false); }
           return true;
         }
       } else if (currentTask.kind === 'words') {
@@ -565,7 +623,7 @@ function update() {
           } else speak(`Верно! Теперь буква ${currentTask.word[currentTask.progress]}`);
           return false;
         } else {
-          if (wrongFlash === 0) { wrongFlash = 45; playTone(190, 0.2, 'sawtooth'); speak(`Сначала нужна буква ${neededChar}`); }
+          if (wrongFlash === 0) { wrongFlash = 85; playTone(190, 0.2, 'sawtooth'); speak(`Сначала нужна буква ${neededChar}`, false); }
           return true;
         }
       }
@@ -598,8 +656,8 @@ function update() {
       speak(skillSummary);
       setTip(skillSummary);
     } else {
-      speak(praise);
-      setTimeout(() => { if (state === 'play') generateTask(); }, 950);
+      spawnGrace = 999; // Блокируем случайные нажатия, пока диктор хвалит Мишу
+      speak(praise, true, () => { if (state === 'play') generateTask(); });
     }
   }
   updateHUD();
@@ -911,3 +969,4 @@ loop();
 </script>
 </body>
 </html>
+
